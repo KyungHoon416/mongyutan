@@ -2,5 +2,6 @@
   // Cloudflare Workers 정적 사이트. 빌드 없이 이 폴더를 그대로 올린다
   "name": "mongyutan",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true, // https://mongyutan.kkh9172.workers.dev
   "assets": { "directory": "./" }
 }

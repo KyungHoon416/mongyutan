@@ -2,7 +2,7 @@
 
 맨손으로 쏘는 초현실 FPS. 핸드폰을 VR 기기에 끼우거나 손에 들고, 뒤쪽 카메라에 비친 내 손으로 겨누고 쏩니다. 설치도 로그인도 없습니다.
 
-**하러 가기: https://kyunghoon416.github.io/mongyutan/**
+**하러 가기: https://mongyutan.kkh9172.workers.dev/**
 
 ## 하는 법
 
