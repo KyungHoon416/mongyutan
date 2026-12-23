@@ -2,7 +2,7 @@
 import { LENSES } from './vr.js';
 import { Head } from './sense.js';
 import { STAGES } from './world.js';
-import { phone, own, LINK, cam, gate, fit, lay, turnOn, show, say, frame, watch, off, race } from './gate.js';
+import { phone, LINK, cam, gate, fit, lay, turnOn, show, say, frame, watch, off, race } from './gate.js';
 const $ = s => document.querySelector(s);
 export function vrSheet({ vr, au, store }) {
   const cfg = vr.cfg, H = vr.hands, btns = [$('#vrsplit'), $('#vrhold')]; let busy = false, live = false, still = null, hold = 0;
@@ -26,7 +26,7 @@ export function vrSheet({ vr, au, store }) {
   function ended() { sleepy(); off(); fit(false); live = busy = false; $('#vrv').hidden = true; leave(); pick(); } // 나오면 카메라는 꺼 둔다. 다시 시작할 때 켠다
   btns[0].onclick = () => begin(true); btns[1].onclick = () => begin(false); gate.next = async () => { if (await turnOn()) pick(); }; $('#vrcam').onclick = () => gate.next();
   $('#vrtouch').onclick = () => { if (phone) lay(); H.close(); off(); show(''); }; $('#vrgo').textContent = phone ? '카메라로 하기' : '핸드폰으로 하기'; $('#vrgo').onclick = () => show(phone ? 'gate' : 'pc'); $('#vrback').onclick = () => show('');
-  if (own && !phone) import('./qr.js').then(m => m.draw($('#vrqr'), LINK)).catch(() => 0); // 폰 카메라로 찍으면 이 주소가 열린다
+  if (!phone) import('./qr.js').then(m => m.draw($('#vrqr'), LINK)).catch(() => 0); // 폰 카메라로 찍으면 이 주소가 열린다
   // 화면을 두드리기: 끼운 뒤의 단추(카드보드)와, 손에 들었을 때의 엄지
   const v = $('#vrv'), x = $('#vrx'); let last = -1e9, xT = 0, xh = 0; v.addEventListener('pointerdown', e => { e.preventDefault(); x.classList.add('on'); clearTimeout(xh); xh = setTimeout(() => x.classList.remove('on'), 3500); vr.touchT = performance.now(); vr.touchHold = true; }); const up = e => { if (!vr.touchHold) return; vr.touchHold = false; const n = performance.now(); if (n - vr.touchT < 330 && e.type === 'pointerup') { if (!vr.cam && n - last < 320) { vr.flip(); last = -1e9; } else { vr.tap = true; last = n; } } }; for (const k of ['pointerup', 'pointercancel']) v.addEventListener(k, up);
   x.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); x.classList.add('on', 'hold'); xT = setTimeout(() => { x.classList.remove('hold'); vr.end(); }, cfg.split ? 900 : 450); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) x.addEventListener(k, () => { clearTimeout(xT); x.classList.remove('hold'); });

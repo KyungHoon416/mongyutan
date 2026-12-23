@@ -1,11 +1,10 @@
 // 폰의 첫 화면. 카메라부터 켜고, 그다음에 게임을 불러온다. 그래서 다른 파일(three.js 등)에 기대지 않는다.
 import { logoSVG } from './logo.js';
-const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), nap = ms => new Promise(r => setTimeout(r, ms));
-// 내 주소에서 열렸나. 그때는 브라우저가 띄우는 카메라 허용 창 하나면 된다: 로그인도, 새로 열림도 없다
-export const own = document.documentElement.dataset.home === 'own', LINK = location.origin + location.pathname.replace(/index\.html$/, '');
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
+// 카메라는 이 게임의 웹 주소에서 쓴다: 브라우저가 띄우는 허용 창 하나면 되고 로그인이 없다.
+export const own = true, LINK = location.origin + location.pathname.replace(/index\.html$/, '');
 const UA = navigator.userAgent, inapp = /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|\bLine\/|; wv\)/i.test(UA);
 export const race = (p, ms, d) => Promise.race([p, new Promise(r => setTimeout(r, ms, d))]);
-const LS = { get(k) { try { return JSON.parse(localStorage.getItem('dream.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('dream.' + k, JSON.stringify(v)); } catch (e) { /* 기억하지 못하면 한 번 더 누른다 */ } } };
 export const phone = Q.has('phone') || (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) || /Android|iPhone|iPod|Mobile/.test(UA);
 // 폰에서는 언제나 가로다. 화면이 세로면(아직 눕히지 않았거나 회전 잠금이면) 몸통을 통째로 돌려 둔다: 폰 위쪽이 왼쪽으로 가게 눕히면 똑바로 보인다
 export const view = { w: innerWidth, h: innerHeight, turn: false, free: false }; // free: VR이 스스로 방향을 맞추는 동안은 돌리지 않는다
@@ -22,12 +21,6 @@ const el = $('#vrs'), btn = $('#vrcam'), msg = $('#vrmsg');
 export const say = (t, bad = false) => { msg.textContent = t || ''; msg.classList.toggle('bad', !!bad); };
 export function show(st) { el.hidden = !st; document.body.classList.toggle('gated', !!st); if (!st) return; if (el.dataset.st !== st) el.scrollTop = 0; el.dataset.st = st; btn.disabled = false; btn.textContent = st === 'off' ? '카메라 다시 켜기' : '카메라 켜고 시작하기'; }
 
-// 이 창에서 카메라와 움직임을 쓸 수 있는가 (granted, prompt, denied, unavailable)
-let perms; async function states() {
-  const c = null; if (c && c.use) { if (perms === undefined) perms = await race(Promise.resolve(c.use('permissions')).catch(() => null), 7000, null); if (perms) { try { const [a, b] = await race(Promise.all([perms.state('camera'), perms.state('motion')]), 5000, ['?', '?']); return { c: a, m: b }; } catch (e) { return { c: '?', m: '?' }; } } }
-  return { c: navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'direct' : 'unavailable', m: 'direct' };
-}
-const shut = s => s === 'prompt' || s === 'denied';
 function fail(kind) { show('off'); $('#vroff').textContent = kind === 'NotReadableError' ? '다른 앱이 카메라를 쓰고 있습니다. 그 앱을 닫고 다시 켜 주세요.' : kind === 'NotFoundError' || kind === 'OverconstrainedError' ? '카메라를 찾지 못했습니다.' : '카메라가 꺼져 있습니다. 주소창 옆 아이콘을 눌러 카메라를 허용으로 바꾼 뒤 다시 켜 주세요.'; say(''); return false; }
 // 내 주소에서 카메라가 켜지지 않았다. 앱 안이라서인지, 막아 둔 것인지, 창을 그냥 닫은 것인지에 따라 다음에 할 일이 다르다
 const blocked = () => race(Promise.resolve().then(() => navigator.permissions.query({ name: 'camera' })).then(p => p.state === 'denied').catch(() => false), 900, false);
@@ -37,12 +30,10 @@ async function refused(kind, first, took) {
   show('gate'); say('카메라를 허용해야 시작할 수 있습니다.', true); return false;
 }
 export async function turnOn(first = false) {
-  if (cam.stream && cam.stream.active) return true; btn.disabled = true; btn.textContent = '카메라를 켜는 중'; let s = await states(); if (s.c === 'unavailable') { show('app'); return false; } const want = [shut(s.c) && 'camera', shut(s.m) && 'motion'].filter(Boolean);
-  if (!own) LS.set('vrreopen', Date.now()); // 허용하면 페이지가 한 번 새로 열린다. 돌아와서 이어 가기 위한 표시
-  if (want.length && perms) { say('허용을 누르면 화면이 한 번 새로 열리고 바로 이어집니다.'); try { await race(perms.request(want), 120000, null); } catch (e) { /* 아래에서 다시 본다 */ } s = await states(); if (shut(s.c)) { LS.set('vrreopen', 0); return fail('NotAllowedError'); } await nap(2500); }
-  const t0 = performance.now(), tip = own ? [setTimeout(() => say('화면에 뜬 창에서 허용을 눌러 주세요.'), 700), setTimeout(() => { if (inapp) show('app'); }, 7000)] : []; // 어떤 앱은 아무 대답도 하지 않는다
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } }); } catch (e) { tip.forEach(clearTimeout); if (own) return refused(e.name, first, performance.now() - t0); setTimeout(() => LS.set('vrreopen', 0), 1600); return fail(e.name); }
-  tip.forEach(clearTimeout); if (own) say(''); LS.set('vrreopen', 0); cam.stream = st; const v = cam.video || (cam.video = document.createElement('video')); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st; frame(); el.classList.add('seeing'); await race(v.play().catch(() => 0), 3000); return true;
+  if (cam.stream && cam.stream.active) return true; if (!own) { show('gate'); return false; } btn.disabled = true; btn.textContent = '카메라를 켜는 중'; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show('app'); return false; }
+  const t0 = performance.now(), tip = [setTimeout(() => say('화면에 뜬 창에서 허용을 눌러 주세요.'), 700), setTimeout(() => { if (inapp) show('app'); }, 7000)]; // 어떤 앱은 아무 대답도 하지 않는다
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } }); } catch (e) { tip.forEach(clearTimeout); return refused(e.name, first, performance.now() - t0); }
+  tip.forEach(clearTimeout); say(''); cam.stream = st; const v = cam.video || (cam.video = document.createElement('video')); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st; frame(); el.classList.add('seeing'); await race(v.play().catch(() => 0), 3000); return true;
 }
 // 켜진 카메라를 눈 모양 창 안에 놓는다. 게임이 시작되면 화면 뒤로 옮긴다
 export function frame(back = false) { const v = cam.video; if (!v) return; v.className = back ? 'under' : ''; (back ? document.body : $('#vreye .pane')).prepend(v); if (v.srcObject) v.play().catch(() => 0); }
@@ -67,5 +58,5 @@ export function watch(H, note) {
 // 폰이면 카메라를 켠 사람만 다음으로 간다: 'cam' | 화면 버튼으로 하겠다면 'touch' | PC면 'pc'
 export const entered = !phone || Q.has('manual') ? Promise.resolve('pc') : new Promise(res => {
   document.body.dataset.mode = 'gate'; show('gate'); gate.next = async first => { if (await turnOn(first)) { show('load'); res('cam'); } }; btn.onclick = () => gate.next(); $('#vrtouch').onclick = () => { lay(); off(); show(''); document.body.dataset.mode = 'load'; res('touch'); };
-  const t = LS.get('vrreopen'); if (own) gate.next(true); /* 내 주소에서는 들어오자마자 카메라부터 묻는다 */ else if (t && Date.now() - t < 240000) { LS.set('vrreopen', 0); gate.next(); } else states().then(s => { if (s.c === 'unavailable' && el.dataset.st === 'gate') show('app'); });
+  if (own) gate.next(true); // 들어오자마자 카메라부터 묻는다
 });
