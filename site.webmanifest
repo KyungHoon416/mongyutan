@@ -1,0 +1,30 @@
+{
+ "name": "몽유탄 Somnambullet",
+ "short_name": "몽유탄",
+ "description": "맨손으로 쏘는 초현실 FPS. 핸드폰을 VR 기기에 끼우거나 손에 들고, 뒤쪽 카메라에 비친 내 손으로 겨누고 쏩니다. 설치도 로그인도 없습니다.",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#120c1c",
+ "theme_color": "#120c1c",
+ "icons": [
+  {
+   "src": "./icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "./icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

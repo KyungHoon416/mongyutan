@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko" data-home="own">
+<head>
+<meta charset="utf-8">
+<title>몽유탄 Somnambullet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="맨손으로 쏘는 초현실 FPS. 핸드폰을 VR 기기에 끼우거나 손에 들고, 뒤쪽 카메라에 비친 내 손으로 겨누고 쏩니다. 설치도 로그인도 없습니다.">
+<meta property="og:title" content="몽유탄 Somnambullet"><meta property="og:description" content="맨손으로 쏘는 초현실 FPS. 핸드폰을 VR 기기에 끼우거나 손에 들고, 뒤쪽 카메라에 비친 내 손으로 겨누고 쏩니다. 설치도 로그인도 없습니다."><meta property="og:type" content="website">
+<meta name="theme-color" content="#120c1c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="몽유탄"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./site.webmanifest"><link rel="icon" type="image/png" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&display=swap">
+<style>
+/* 한 가지 밤 팔레트를 두 테마에 함께 쓴다: 꿈속은 언제나 같은 시간이다 */
+:root{color-scheme:dark;--ink:#f6ead6;--night:#120c1c;--yolk:#ffb21c;--red:#d8391f;--dis:"Song Myung","Nanum Myeongjo","Noto Serif KR",serif;--txt:"Gowun Batang","Nanum Myeongjo","Noto Serif KR",serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font:16px/1.55 var(--txt);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button,input,select{font:inherit;color:inherit}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+.lay{position:fixed;inset:0;pointer-events:none}
+body:not([data-mode=title]) #menu,body:not([data-mode=pause]) #pause,body:not([data-mode=dead]) #dead,body:not([data-mode=over]) #over{display:none}
+body[data-mode=title] #hud,body[data-mode=over] #hud,body[data-mode=load] #hud{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hud,#touch{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important}
+#menu .in{padding-left:max(clamp(18px,5vw,64px),env(safe-area-inset-left))!important;padding-bottom:max(clamp(14px,4vh,44px),env(safe-area-inset-bottom))!important}
+</style>
+</head>
+<body data-mode="load">
+<script>if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.getElementById('vrs').hidden=true;document.body.dataset.mode='load';document.getElementById('lbar').parentNode.remove();document.getElementById('lmsg').innerHTML='이 게임은 웹 주소에 올려야 열립니다.<br>폴더째 웹 호스팅에 올린 뒤<br>나온 https 주소로 들어와 주세요.'})</script>
+<canvas id="c" tabindex="0" aria-label="몽유탄 게임 화면"></canvas>
+
+<style>
+#menu{pointer-events:auto;overflow:auto;touch-action:pan-y;background:linear-gradient(90deg,#120c1cf2 0,#120c1cc9 34%,#120c1c00 78%)}
+#menu .in{min-height:100%;width:min(660px,100%);padding:clamp(18px,4vh,44px) clamp(18px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:14px}
+#logo{width:min(100%,520px);margin-left:-6px}#logo svg{display:block;width:100%;height:auto}
+.latin{font:clamp(17px,2.4vw,23px)/1.2 var(--dis);margin:0;letter-spacing:.02em}
+.tag{font:clamp(22px,3.4vw,31px)/1.3 var(--dis);margin:4px 0 6px;color:var(--yolk)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:48px;padding:8px 26px 10px;border:0;border-radius:26px;background:var(--ink);color:var(--night);font:21px/1.3 var(--dis);cursor:pointer;transition:transform .12s,background .12s}
+.btn:hover{background:var(--yolk);transform:translateY(-2px) rotate(-.6deg)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yolk);outline-offset:3px}
+.btn.vr{background:var(--yolk)}.btn.vr:hover{background:var(--ink)}.btn.two{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.btn.two:hover{background:var(--ink);color:var(--night)}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:5px 18px;margin:8px 0 0;padding:0;list-style:none;font-size:15px}
+.keys kbd{display:inline-block;min-width:30px;margin-right:7px;padding:0 7px 1px;border-radius:5px;background:#f6ead626;font:14px/1.6 var(--txt);text-align:center}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:520px;margin-top:6px}
+.set label{display:block;font-size:14px}.set input{width:100%;height:32px;accent-color:var(--yolk)}.set select{width:100%;height:36px;margin-top:2px;padding:0 8px;border-radius:8px;border:1.5px solid #f6ead680;background:#1d1530}
+#foot{font-size:13px;opacity:.72;margin:6px 0 0}
+@media(max-height:720px){#menu .in{gap:8px;padding-block:14px}#logo{width:min(100%,56vh)}.tag{margin:0;font-size:24px}.btn{min-height:44px}.keys{gap:3px 18px;margin:4px 0 0;font-size:14px}.set{margin-top:2px}#foot{margin:0}}
+@media(max-width:1000px){#menu{background:linear-gradient(90deg,#120c1cf2,#120c1cd9 62%,#120c1c80)}}
+@media(max-width:700px){#menu{background:linear-gradient(180deg,#120c1c80,#120c1cee 42%)}#menu .in{justify-content:flex-end}.keys{grid-template-columns:repeat(2,minmax(0,1fr));font-size:14px}}
+</style>
+<main id="menu" class="lay"><div class="in">
+  <div id="logo"></div>
+  <h1 class="latin">Somnambullet · 夢遊彈</h1>
+  <p class="tag">달을 깨서, 아침을 꺼내라.</p>
+  <div class="row"><button class="btn" id="go">잠들기</button><button class="btn two" id="cont" hidden>이어 자기</button><button class="btn vr" id="vrgo">핸드폰으로 하기</button></div>
+  <ul class="keys" id="keys"></ul>
+  <div class="set">
+    <label for="sens">마우스 감도<input id="sens" type="range" min=".3" max="2.5" step=".05" value="1"></label>
+    <label for="vol">소리<input id="vol" type="range" min="0" max="1" step=".02" value=".8"></label>
+    <label for="qual">화질<select id="qual"><option value="0">선잠</option><option value="1" selected>보통 잠</option><option value="2">단잠</option></select></label>
+  </div>
+  <p id="foot">이어폰을 권합니다. 한 판은 약 10분이고, 빛 번짐과 화면 흔들림이 있습니다.</p>
+</div></main>
+
+<style>
+#hud{font-family:var(--dis);text-shadow:0 1px 3px #120c1ccc,0 0 14px #120c1c80}
+#sheep{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font-size:25px;white-space:nowrap}#sheep svg{filter:drop-shadow(0 1px 4px #120c1c99)}
+#sheep i,#gauge,#boss i{display:block;height:5px;border-radius:3px;background:#120c1c80;overflow:hidden}#sheep i{width:86px}u{display:block;height:100%;background:var(--yolk);transition:width .25s}
+#sheep.hop svg{animation:hop .5s}@keyframes hop{40%{transform:translateY(-15px) rotate(-12deg)}70%{transform:translateY(-6px) rotate(9deg)}}
+#eyebox{position:absolute;left:22px;bottom:16px;width:150px;text-align:center}#eye svg{display:block;filter:drop-shadow(0 2px 6px #120c1c99)}#wake{font-size:19px;line-height:1.2}#gauge{margin:6px auto 0;width:112px}#gauge u{background:#a9e4ea}#gauge.lock u{background:var(--red)}
+.low #eye{animation:thr .7s infinite}@keyframes thr{50%{transform:scale(1.08)}}#eyebox.gulp{animation:gulp .6s}@keyframes gulp{40%{transform:scale(1.18)}}
+#ammo{position:absolute;right:24px;bottom:18px;text-align:right}#ammo span{font-size:22px}#ammo div{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:210px;margin-left:auto}#ammo .flower b{font-size:32px;font-weight:400;line-height:1;color:#e9c8ff}#ammo .flower .off{opacity:.25}#ammo .carp i{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffc9d6 60%,#d98aa4);box-shadow:0 1px 3px #0008}#ammo .carp .off{opacity:.2}
+#cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;opacity:.95}#cross svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 2px #120c1c)}#cross .l{opacity:0}#cross[data-gun=flower] .r{r:17px}#cross[data-gun=carp] .r{r:7px}
+#cross.hit .l{animation:lash .22s}#cross.crit .l{animation:lash .34s;stroke:var(--yolk)}#cross.kill .l{animation:lash .5s;stroke:var(--red)}@keyframes lash{0%{opacity:1;transform:scale(.7)}60%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.3)}}#cross .l{transform-origin:50% 50%}
+.closed #cross .r{stroke:#ffd27a}
+#say{position:absolute;left:50%;bottom:17%;width:min(92%,820px);transform:translate(-50%,8px);text-align:center;font-size:clamp(18px,2.3vw,25px);opacity:0;transition:.45s}#say.on{opacity:1;transform:translate(-50%,0)}
+#count{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:clamp(46px,8vw,92px);line-height:1}#count.pop{animation:pop .5s cubic-bezier(.2,2,.4,1)}@keyframes pop{0%{transform:scale(.4) rotate(-6deg);opacity:0}}
+#title{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;transition:opacity .9s}#title.on{opacity:1}#title small{display:block;font-size:22px}#title h2{margin:0;font:400 clamp(40px,8vw,88px)/1.1 var(--dis)}#title.on h2{animation:sink 4.2s ease-out}@keyframes sink{0%{letter-spacing:.35em;filter:blur(9px)}35%{letter-spacing:.02em;filter:none}}
+#boss{position:absolute;top:74px;left:50%;width:min(66vw,560px);transform:translateX(-50%);text-align:center;font-size:20px;opacity:0;transition:opacity .8s}#boss.on{opacity:1}#boss i{height:9px;margin-top:3px}#boss em{font-style:normal;display:none;color:var(--yolk)}#boss.seen em{display:inline}#boss.seen{animation:shk .12s infinite}@keyframes shk{50%{margin-left:3px}}
+#dirs{position:absolute;left:50%;top:50%}#dirs i{position:absolute;left:-90px;top:-190px;width:180px;height:380px;background:radial-gradient(ellipse 80px 16px at 50% 12px,var(--red),#0000);animation:fad .9s forwards}@keyframes fad{to{opacity:0}}
+:is(body[data-mode=cine],body[data-mode=intro]) :is(#sheep,#eyebox,#ammo,#cross),:is(body[data-mode=pause],body[data-mode=dead]) :is(#cross,#title,#say,#count){display:none}
+#touch{display:none}
+@media(max-width:700px){#eyebox{left:10px;bottom:10px;transform:scale(.8);transform-origin:0 100%}#ammo{right:12px;bottom:12px}#ammo span{font-size:18px}#sheep{font-size:20px;top:12px}#boss{top:58px}}
+</style>
+<div id="hud" class="lay" aria-live="off">
+  <div id="sheep"><svg-slot></svg-slot><b style="font-weight:400">양 0</b><i><u style="width:0"></u></i></div>
+  <div id="boss">달 <em>— 눈을 감으세요!</em><i><u></u></i></div>
+  <div id="dirs"></div>
+  <div id="cross"><svg viewBox="-22 -22 44 44"><circle class="r" r="10" fill="none" stroke="#f6ead6" stroke-width="1.6"/><path d="M-1.9-1.600a2.600 2.600 0 1 1 3.800 0l1.500 5.200h-6.800z" fill="#f6ead6"/><g class="l" stroke="#f6ead6" stroke-width="2.4" stroke-linecap="round"><path d="M-10-10l-6-6M10-10l6-6M-10 10l-6 6M10 10l6 6"/></g></svg></div>
+  <div id="count"></div>
+  <div id="title"><small></small><h2></h2></div>
+  <div id="say" role="status"></div>
+  <div id="eyebox"><div id="eye"></div><div id="wake">각성 100</div><div id="gauge" title="눈 감기"><u></u></div></div>
+  <div id="ammo"><span></span><div></div></div>
+</div>
+
+<style>
+body.touch:is([data-mode=play],[data-mode=intro]) #touch{display:block;pointer-events:none}#touch>*{position:absolute;pointer-events:auto}#stick{left:0;bottom:0;width:46%;height:62%}#lookpad{right:0;top:0;width:54%;height:100%}
+#knob{display:none;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid #f6ead688;pointer-events:none!important}#knob::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f6ead6aa;transform:translate(var(--x,0),var(--y,0))}
+.tb{width:62px;height:62px;border-radius:50%;border:2px solid #f6ead6aa;background:#120c1c66;font:16px/1.1 var(--dis);color:var(--ink);padding:0}.tb:active{background:#f6ead655}
+body.touch #ammo{bottom:auto;top:58px;right:12px}body.touch #eyebox{bottom:auto;top:8px;left:4px;transform:scale(.62);transform-origin:0 0}
+.sheet{pointer-events:auto;display:grid;place-items:center;padding:20px;background:#120c1cb8;text-align:center;overflow:auto}.sheet h2{margin:0;font:400 clamp(38px,7vw,68px)/1.15 var(--dis)}.sheet p{margin:8px 0 20px;font-size:18px}.sheet .row{justify-content:center}
+#dead{background:#120c1c66}
+#over{background:linear-gradient(180deg,#0000 30%,#3a1408cc)}#over>div{align-self:end;margin-bottom:5vh}#res{display:grid;grid-template-columns:repeat(4,auto);gap:6px 34px;justify-content:center;margin:12px 0 22px;text-shadow:0 1px 8px #3a1408}#res dt{font-size:15px}#res dd{margin:0;font:30px/1.2 var(--dis)}@media(max-width:600px){#res{grid-template-columns:1fr 1fr}}
+#load{background:var(--night);display:grid;place-items:center;text-align:center;transition:opacity .9s;pointer-events:none;z-index:9}#load p{font:21px/1.5 var(--dis);margin:14px 0 8px;min-height:32px}#load i{display:block;width:min(300px,70vw);height:4px;margin:auto;border-radius:2px;background:#f6ead62e;overflow:hidden}body:not([data-mode=load]) #load{opacity:0}
+</style>
+<div id="touch" class="lay"><div id="stick"></div><div id="lookpad"></div><div id="knob"></div>
+  <button class="tb" id="tFire" style="right:22px;bottom:92px;width:84px;height:84px">쏘기</button><button class="tb" id="tEyes" style="right:118px;bottom:40px">눈<br>감기</button><button class="tb" id="tJump" style="right:26px;bottom:18px">뛰기</button><button class="tb" id="tFlip" style="right:122px;bottom:116px">중력</button><button class="tb" id="tGun" style="right:26px;bottom:190px">무기</button><button class="tb" id="tPause" style="right:12px;top:10px;width:44px;height:44px;font-size:14px">멈춤</button></div>
+<div id="pause" class="lay sheet"><div><h2>잠꼬대 중</h2><p>꿈은 기다려 줍니다.</p><div class="row"><button class="btn" id="resume">계속 자기</button><button class="btn two" id="again">이 꿈 처음부터</button><button class="btn two" id="quit">제목으로</button></div></div></div>
+<div id="dead" class="lay sheet"><div><h2>더 깊은 잠에 빠졌습니다</h2><p>눈꺼풀이 이겼습니다. 돌아누우면 같은 꿈이 이어집니다.</p><div class="row"><button class="btn" id="retry">다시 뒤척이기</button><button class="btn two" id="quit2">제목으로</button></div></div></div>
+<div id="over" class="lay sheet"><div><h2>좋은 아침입니다</h2><dl id="res"></dl><div class="row"><button class="btn" id="more">한 번 더 자기</button><button class="btn two" id="quit3">제목으로</button></div></div></div>
+<style>
+#vrs{pointer-events:auto;overflow:auto;touch-action:pan-y;background:var(--night);z-index:10;word-break:keep-all;-webkit-overflow-scrolling:touch}#vrs[hidden],#vrv[hidden],#vrs [hidden]{display:none!important}
+#vrs[data-st=gate] [data-on]:not([data-on~=gate]),#vrs[data-st=off] [data-on]:not([data-on~=off]),#vrs[data-st=app] [data-on]:not([data-on~=app]),#vrs[data-st=load] [data-on]:not([data-on~=load]),#vrs[data-st=pick] [data-on]:not([data-on~=pick]),#vrs[data-st=pc] [data-on]:not([data-on~=pc]){display:none!important}
+#vrs .in{width:min(540px,100%);min-height:100%;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:grid;align-content:center;gap:20px}
+#vrs .do{display:grid;gap:14px}#vrs h2{margin:0;font:400 clamp(30px,8vw,42px)/1.15 var(--dis)}#vrs p{margin:0}#vrs .lead{font:clamp(21px,5.9vw,26px)/1.42 var(--dis);text-align:center}#vrs:not([data-st=pc]) .small{text-align:center}#vrs .lead b{color:var(--yolk);font-weight:400}
+#vrlogo svg{display:block;width:100%;height:auto}#vrs.seeing #vrlogo,#vrs:not(.seeing) #vreye{display:none}
+#vreye{position:relative;width:100%;aspect-ratio:16/10;max-height:44vh}#vreye video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask:var(--eye) center/100% 100% no-repeat;mask:var(--eye) center/100% 100% no-repeat;--eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M1 51C34 4 126 4 159 51C126 97 34 97 1 51Z'/%3E%3C/svg%3E");animation:wake 1.1s cubic-bezier(.3,0,.2,1)}@keyframes wake{from{-webkit-mask-size:100% 0;mask-size:100% 0}}
+#vreye svg,#vreye canvas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#vreye path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke;transition:stroke .25s}.hand #vreye path{stroke:var(--yolk)}
+.btn.big{width:100%;min-height:66px;padding:12px 22px 14px;border-radius:34px;font-size:clamp(22px,6.2vw,26px);line-height:1.2}.btn.big small{display:block;margin-top:2px;font:14.5px/1.35 var(--txt);opacity:.78}#vrcam,.btn.big.last{background:var(--yolk)}.btn.big:hover{transform:none}#vrs .btn:disabled{opacity:.55}
+.lnk{min-height:48px;padding:8px;border:0;background:none;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#f6ead677;cursor:pointer}
+#vrmsg{min-height:1.5em;font-size:17px;text-align:center}#vrmsg.bad{color:#ffb59c}.small{font-size:15px;opacity:.82}#vrload{font:18px/1.4 var(--dis);text-align:center;opacity:.85}#vrbar{display:block;height:5px;border-radius:3px;background:#f6ead62e;overflow:hidden}
+.ges{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.ges li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;font-size:14.5px;line-height:1.38}.ges i{--w:54px;width:var(--w);height:var(--w);background:url(./vr/hands.webp) calc(var(--i)*-1*var(--w)) 0/calc(var(--w)*6) var(--w)}.ges b{display:block;font:19px/1.25 var(--dis);color:var(--yolk)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}.chk input{flex:none;width:22px;height:22px;accent-color:var(--yolk)}
+#vrs details{border-top:1px solid #f6ead633;padding-top:8px}#vrs summary{min-height:40px;font-size:16.5px;line-height:40px;cursor:pointer}#vrs .set{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;margin:8px 0 6px}#vrs .set small{display:block;opacity:.75}
+.card{padding:16px 18px;border-radius:18px;background:#f6ead614;display:grid;gap:12px;justify-items:start;font-size:17px}.card svg{width:min(210px,60vw);height:auto;background:#f6ead6;border-radius:10px}
+@media(orientation:landscape) and (max-height:560px){#vrs:not([data-st=pc]) .in{width:min(960px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center}#vreye{max-height:72vh}#vrs[data-st=pick] .see{position:sticky;top:12vh;align-self:start}}
+video.under{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}#vrv{position:fixed;inset:0;z-index:5;touch-action:none}#vrx{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));width:46px;height:46px;margin-left:-23px;border:0;border-radius:50%;background:#120c1cb0;font:22px/1 var(--dis);opacity:0;transition:opacity .2s,transform .5s}#vrv.flat #vrx{left:auto;right:12px;margin:0;opacity:.7}#vrx.on{opacity:1}#vrx.hold{transform:scale(1.35);background:var(--red)}
+:is(body[data-mode=vr],body[data-mode=gate]) :is(#hud,#touch,#menu,#load){display:none!important}
+</style>
+<section id="vrs" class="lay" hidden data-st="pc" aria-label="핸드폰으로 하기"><div class="in">
+  <div class="see"><div id="vrlogo" data-on="gate off app pick"></div><div id="vreye" data-on="load pick"><svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 51C34 4 126 4 159 51C126 97 34 97 1 51Z"/></svg><canvas id="vrdots" aria-hidden="true"></canvas></div></div>
+  <div class="do">
+    <h2 data-on="pc">핸드폰으로 하기</h2>
+    <p class="lead" data-on="gate">폰 뒤쪽 카메라에 비친 <b>내 손</b>이 총이 됩니다. 카메라를 허용하면 바로 시작합니다.</p>
+    <p class="lead" data-on="off" id="vroff"></p>
+    <div class="card" data-on="pc"><p>맨손을 폰 뒤쪽 카메라에 비춰서 하는 VR 게임입니다. 폰 카메라로 아래 무늬를 찍거나, 링크를 복사해 폰의 크롬이나 사파리에 붙여 넣으세요. 로그인은 필요 없습니다.</p><svg id="vrqr" role="img" aria-label="이 게임으로 가는 QR 코드" shape-rendering="crispEdges"></svg><button class="btn vrcopy">링크 복사</button></div>
+    <div class="card" data-on="app"><p>이 창에서는 카메라를 쓸 수 없습니다. 카카오톡 같은 앱 안에서 열렸다면 <b>크롬이나 사파리</b>로 열어 주세요.</p><a class="btn" id="vropen" style="text-decoration:none" hidden>크롬으로 열기</a><button class="btn two vrcopy">링크 복사</button></div>
+    <button class="btn big" id="vrcam" data-on="gate off">카메라 켜고 시작하기</button>
+    <p id="vrmsg" role="status" data-on="gate load pick"></p>
+    <div data-on="load"><p id="vrload">꿈을 불러오는 중</p><i id="vrbar"><u style="width:3%"></u></i></div>
+    <button class="btn big" id="vrsplit" data-on="pick">VR 기기에 끼우고 시작<small>화면이 두 눈용으로 나뉩니다</small></button>
+    <button class="btn big" id="vrhold" data-on="pick">손에 들고 시작<small>기기 없이 폰을 움직여 둘러봅니다</small></button>
+    <label class="chk" id="vrcontrow" data-on="pick" hidden><input type="checkbox" id="vrcont" checked><span id="vrconttxt"></span></label>
+    <ul class="ges" data-on="pick pc">
+      <li><i style="--i:0"></i><span><b>손 들기</b>총이 손을 따라옵니다</span></li>
+      <li><i style="--i:1"></i><span><b>오므리기</b>쏩니다. 땅을 가리키면 그리로 갑니다</span></li>
+      <li><i style="--i:2"></i><span><b>카메라 가리기</b>눈을 감습니다</span></li>
+      <li><i style="--i:3"></i><span><b>손 내리기</b>총알을 채웁니다</span></li>
+      <li><i style="--i:4"></i><span><b>브이</b>무기를 바꿉니다</span></li>
+      <li><i style="--i:5"></i><span><b>손바닥 뒤집기</b>중력이 뒤집힙니다</span></li>
+    </ul>
+    <details data-on="pick"><summary>설정</summary>
+      <label class="chk" id="vrskiprow" hidden><input type="checkbox" id="vrskip">손짓 연습 건너뛰기</label>
+      <label class="chk"><input type="checkbox" id="vrauto">겨누기만 하면 저절로 쏘기</label>
+      <label class="chk"><input type="checkbox" id="vrgaze">손 대신 바라보기로 쏘기 (카메라가 가려지는 VR 기기)</label>
+      <div class="set">
+        <label for="vrlens">VR 기기 종류<select id="vrlens"></select></label>
+        <label for="vrgap">두 눈 사이<input id="vrgap" type="range" min="-8" max="8" step=".5"><small>글자가 두 개로 보이면</small></label>
+        <label for="vrmid">가운데 맞춤<input id="vrmid" type="range" min="-10" max="10" step=".5"><small>한쪽으로 치우쳐 보이면</small></label>
+        <label for="vrcurve">휘어짐<input id="vrcurve" type="range" min="0" max="1.6" step=".05"><small>곧은 선이 굽어 보이면</small></label></div></details>
+    <p class="small" data-on="pick">의자에 앉아서, 팔이 닿는 곳을 치우고 하세요. 어지러우면 바로 쉬세요. 나가려면 화면 위쪽 ✕를 길게 누르고, 정면이 틀어지면 화면을 1초쯤 누르세요. 번쩍이는 빛이 있고, 어린이는 보호자와 함께 하세요.</p>
+    <p class="small" data-on="gate off pick">카메라 영상은 이 폰 안에서만 읽고, 저장하거나 보내지 않습니다.<span data-on="pick"> 손 인식: MediaPipe (Apache 2.0).</span></p>
+    <button class="lnk" id="vrtouch" data-on="gate off app pick">카메라 없이 화면 버튼으로 하기</button>
+    <button class="btn two" id="vrback" data-on="pc">돌아가기</button>
+  </div>
+</div></section>
+<script>/* 폰이면 게임을 불러오기 전에 이 화면부터 */if((matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches||/[?&]phone/.test(location.search))&&!/manual/.test(location.search)){document.body.dataset.mode='gate';document.body.classList.add('gated');var v=document.getElementById('vrs');v.dataset.st='gate';v.hidden=false}</script>
+<div id="vrv" hidden aria-label="VR 화면"><button id="vrx" aria-label="길게 눌러 나가기">✕</button></div>
+<div id="load" class="lay"><div><svg id="lidload" viewBox="0 0 640 430" width="190" aria-hidden="true"></svg><p id="lmsg">베개를 뒤집는 중</p><i><u id="lbar" style="width:3%"></u></i></div></div>
+
+<script type="module" src="./js/gate.js"></script>
+<script defer src="./lib/three.min.js"></script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
