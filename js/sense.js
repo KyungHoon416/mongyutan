@@ -24,7 +24,7 @@ export class Head {
   get walking() { return this.steps >= 3 && this.now() - this.stepT < 850; }
   after(t) { if (!(this.d.lengthSq() > .5)) { this.d.identity(); this.has = false; this.w.set(0, 0, 0); return; } // 센서가 헛소리를 하면 버린다
     // 지금 폰의 어느 쪽이 위인가 → 가로로 눕힌 방향
-    const u = this.upD = Yx.clone().applyQuaternion(this.d.clone().invert()); if (this.fixed) this.sig = this.fixed(); else if (abs(u.x) > .5) { this.sig = u.x > 0 ? PI / 2 : -PI / 2; this.portrait = false; } else if (abs(u.y) > .8) this.portrait = true; const h = this.hist; h.push({ t, d: this.d.clone() }); if (h.length > 90) h.shift();
+    const u = this.upD = Yx.clone().applyQuaternion(this.d.clone().invert()); const fx = this.fixed ? this.fixed() : null; if (fx != null) this.sig = fx; else if (abs(u.x) > .5) { this.sig = u.x > 0 ? PI / 2 : -PI / 2; this.portrait = false; } else if (abs(u.y) > .8) this.portrait = true; const h = this.hist; h.push({ t, d: this.d.clone() }); if (h.length > 90) h.shift();
   }
   view(d) { const q = d.clone().multiply(Q().setFromAxisAngle(Zx, -this.sig)); if (this.yaw0 == null) return q; return Q().setFromAxisAngle(Yx, -this.yaw0).multiply(q); }
   yaw(q) { const f = V(0, 0, -1).applyQuaternion(q); if (abs(f.y) > .96) f.copy(V(0, 1, 0).applyQuaternion(q)).multiplyScalar(-Math.sign(f.y)); return atan2(-f.x, -f.z); }

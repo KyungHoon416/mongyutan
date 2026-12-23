@@ -7,6 +7,16 @@ const UA = navigator.userAgent, inapp = /KAKAOTALK|NAVER\(inapp|DaumApps|Instagr
 export const race = (p, ms, d) => Promise.race([p, new Promise(r => setTimeout(r, ms, d))]);
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem('dream.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('dream.' + k, JSON.stringify(v)); } catch (e) { /* 기억하지 못하면 한 번 더 누른다 */ } } };
 export const phone = Q.has('phone') || (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) || /Android|iPhone|iPod|Mobile/.test(UA);
+// 폰에서는 언제나 가로다. 화면이 세로면(아직 눕히지 않았거나 회전 잠금이면) 몸통을 통째로 돌려 둔다: 폰 위쪽이 왼쪽으로 가게 눕히면 똑바로 보인다
+export const view = { w: innerWidth, h: innerHeight, turn: false, free: false }; // free: VR이 스스로 방향을 맞추는 동안은 돌리지 않는다
+export function fit(free = view.free) {
+  const W = innerWidth, H = innerHeight, b = document.body, t = phone && !free && H > W && !Q.has('manual'); view.free = free; view.turn = t; view.w = t ? H : W; view.h = t ? W : H; b.classList.toggle('turn', t); b.classList.toggle('short', phone && (t || W > H)); for (const [k, v] of [['--pw', W], ['--ph', H], ['--H', view.h]]) b.style.setProperty(k, v + 'px');
+}
+export const at = e => view.turn ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]; // 손가락 자리를, 돌려 둔 몸통 기준으로
+fit(); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 350)); // 아이폰은 돌린 직후에 옛 크기를 알려 준다
+export function lay() { // 누른 순간에만 된다: 전체 화면으로 바꾸고 가로로 고정한다. 안 되는 폰(아이폰)은 돌려 둔 그대로 간다
+  const r = document.documentElement; try { const f = r.requestFullscreen || r.webkitRequestFullscreen; if (f) Promise.resolve(f.call(r, { navigationUI: 'hide' })).then(() => { try { const o = screen.orientation, q = o && o.lock && o.lock('landscape'); q && q.catch(() => 0); } catch (e) { /* 고정하지 못해도 된다 */ } }).catch(() => 0); } catch (e) { /* 전체 화면이 아니어도 된다 */ }
+}
 export const cam = { stream: null, video: null }, gate = { next: null };
 const el = $('#vrs'), btn = $('#vrcam'), msg = $('#vrmsg');
 export const say = (t, bad = false) => { msg.textContent = t || ''; msg.classList.toggle('bad', !!bad); };
@@ -35,7 +45,7 @@ export async function turnOn(first = false) {
   tip.forEach(clearTimeout); if (own) say(''); LS.set('vrreopen', 0); cam.stream = st; const v = cam.video || (cam.video = document.createElement('video')); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st; frame(); el.classList.add('seeing'); await race(v.play().catch(() => 0), 3000); return true;
 }
 // 켜진 카메라를 눈 모양 창 안에 놓는다. 게임이 시작되면 화면 뒤로 옮긴다
-export function frame(back = false) { const v = cam.video; if (!v) return; v.className = back ? 'under' : ''; (back ? document.body : $('#vreye')).prepend(v); if (v.srcObject) v.play().catch(() => 0); }
+export function frame(back = false) { const v = cam.video; if (!v) return; v.className = back ? 'under' : ''; (back ? document.body : $('#vreye .pane')).prepend(v); if (v.srcObject) v.play().catch(() => 0); }
 export function off() { if (cam.stream) cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; el.classList.remove('seeing', 'hand'); if (cam.video) { cam.video.srcObject = null; cam.video.remove(); } }
 
 // 손이 잘 읽히는지 그 자리에서 보여 준다
@@ -51,10 +61,11 @@ export function watch(H, note) {
 }
 { // 링크 복사, 그리고 카카오톡 같은 앱 안에서 열렸을 때 크롬이나 사파리로 나가는 길
   document.querySelectorAll('.vrcopy').forEach(b => { b.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(LINK); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = LINK; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } t.remove(); } b.textContent = ok ? '복사했습니다' : LINK; }; });
+  const hm = $('#vrhome'); if (hm) hm.hidden = !/iPhone|iPod/.test(UA) || !!navigator.standalone;
   const o = $('#vropen'); if (o) { const kakao = /KAKAOTALK/i.test(UA); if (kakao || /Android/.test(UA)) { o.href = kakao ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(LINK) : 'intent://' + LINK.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; if (kakao) o.textContent = '브라우저로 열기'; o.hidden = false; } }
 }
 // 폰이면 카메라를 켠 사람만 다음으로 간다: 'cam' | 화면 버튼으로 하겠다면 'touch' | PC면 'pc'
 export const entered = !phone || Q.has('manual') ? Promise.resolve('pc') : new Promise(res => {
-  document.body.dataset.mode = 'gate'; show('gate'); gate.next = async first => { if (await turnOn(first)) { show('load'); res('cam'); } }; btn.onclick = () => gate.next(); $('#vrtouch').onclick = () => { off(); show(''); document.body.dataset.mode = 'load'; res('touch'); };
+  document.body.dataset.mode = 'gate'; show('gate'); gate.next = async first => { if (await turnOn(first)) { show('load'); res('cam'); } }; btn.onclick = () => gate.next(); $('#vrtouch').onclick = () => { lay(); off(); show(''); document.body.dataset.mode = 'load'; res('touch'); };
   const t = LS.get('vrreopen'); if (own) gate.next(true); /* 내 주소에서는 들어오자마자 카메라부터 묻는다 */ else if (t && Date.now() - t < 240000) { LS.set('vrreopen', 0); gate.next(); } else states().then(s => { if (s.c === 'unavailable' && el.dataset.st === 'gate') show('app'); });
 });
